@@ -278,7 +278,8 @@ pub(crate) fn schedule_runtime_server(
 async fn runtime_server(server_pipe: OwnedFd) -> Result<(), Errno> {
     let server = MessagePipe::<(), RuntimeServerRequestEnvelope>::new(server_pipe);
     loop {
-        match *server.recv_message().await? {
+        let p = server.recv_message().await?;
+        match *p {
             RuntimeServerRequestEnvelope::Shutdown => return Ok(()),
             RuntimeServerRequestEnvelope::Open(mut request) => {
                 operations::spawn_task(async move { request.init.handle(request.fd).await });

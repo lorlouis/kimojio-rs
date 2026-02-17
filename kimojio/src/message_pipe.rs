@@ -82,7 +82,16 @@ impl<T: Send, R: Send> MessagePipe<T, R> {
     /// Send a message on the pipe from a uringruntime thread. Message must be
     /// boxed as it is sent in-process as a pointer.
     pub async fn send_message(&self, message: Box<T>) -> Result<(), Errno> {
+        let message_addr = message.as_ref() as *const _ as usize;
         let buffer = pointer_to_buffer(message);
+
+        let value = usize::from_ne_bytes(buffer);
+        if value == 0x1  {
+            panic!(
+                "tried to write a pointer of 0x1 but the pointer is {:x}",
+                message_addr);
+        }
+
         match operations::write(&self.pipe, &buffer).await {
             Ok(amount) => {
                 assert!(amount == buffer.len());
